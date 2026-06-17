@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Buyer Journey Channel Simulator · MKT3252</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --yellow: #FFE500;
+    --black: #111111;
+    --white: #ffffff;
+    --gray-50: #fafafa;
+    --gray-100: #f4f4f4;
+    --gray-200: #e8e8e8;
+    --gray-400: #999999;
+    --gray-600: #555555;
+    --gray-800: #333333;
+    --green: #18a34a;
+    --red: #dc2626;
+    --orange: #ea580c;
+    --blue: #2563eb;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 16px rgba(0,0,0,.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,.12);
+    --transition: 0.22s ease;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    background: var(--gray-100);
+    color: var(--black);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--black);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-brand {
+    display: flex;
+    flex-direction: column;
+  }
+  .topbar-uni {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--yellow);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .topbar-course {
+    font-size: 11px;
+    color: #666;
+    letter-spacing: .02em;
+  }
+  .topbar-tag {
+    font-size: 11px;
+    background: var(--yellow);
+    color: var(--black);
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: .03em;
+  }
+
+  /* ── HERO HEADER ── */
+  .hero {
+    background: var(--white);
+    border-bottom: 3px solid var(--yellow);
+    padding: 36px 24px 32px;
+    text-align: center;
+  }
+  .hero-label {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 10px;
+  }
+  .hero h1 {
+    font-size: clamp(22px, 4vw, 32px);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--black);
+    margin-bottom: 10px;
+  }
+  .hero h1 span { color: var(--black); position: relative; display: inline-block; }
+  .hero h1 span::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: 2px;
+    width: 100%; height: 8px;
+    background: var(--yellow);
+    z-index: -1;
+    border-radius: 2px;
+  }
+  .hero p {
+    font-size: 15px;
+    color: var(--gray-600);
+    max-width: 560px;
+    margin: 0 auto 24px;
+    line-height: 1.7;
+  }
+
+  /* ── STEPPER ── */
+  .stepper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+  .step-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    position: relative;
+  }
+  .step-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: calc(50% + 15px);
+    width: calc(100% - 30px);
+    height: 2px;
+    background: var(--gray-200);
+    transition: background var(--transition);
+  }
+  .step-item.done:not(:last-child)::after { background: var(--yellow); }
+  .step-dot {
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    border: 2px solid var(--gray-200);
+    background: var(--white);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gray-400);
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+    position: relative; z-index: 1;
+  }
+  .step-item.active .step-dot {
+    border-color: var(--black);
+    background: var(--yellow);
+    color: var(--black);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(255,229,0,.3);
+  }
+  .step-item.done .step-dot {
+    border-color: var(--black);
+    background: var(--black);
+    color: var(--yellow);
+  }
+  .step-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray-400);
+    text-align: center;
+    letter-spacing: .03em;
+    white-space: nowrap;
+  }
+  .step-item.active .step-label { color: var(--black); }
+  .step-item.done .step-label { color: var(--black); }
+
+  /* ── MAIN CANVAS ── */
+  .canvas {
+    max-width: 760px;
+    margin: 32px auto 80px;
+    padding: 0 16px;
+  }
+
+  /* ── PANELS ── */
+  .panel { display: none; }
+  .panel.active { display: block; animation: slideIn .3s ease; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 6px;
+  }
+  .section-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--black);
+    margin-bottom: 6px;
+    line-height: 1.25;
+  }
+  .section-desc {
+    font-size: 14px;
+    color: var(--gray-600);
+    margin-bottom: 24px;
+    line-height: 1.65;
+  }
+
+  /* ── SCENARIO CARDS ── */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 500px) { .scenario-grid { grid-template-columns: 1fr; } }
+
+  .scenario-card {
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 24px 20px;
+    background: var(--white);
+    cursor: pointer;
+    transition: all var(--transition);
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+  .scenario-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 4px;
+    background: var(--gray-200);
+    transition: background var(--transition);
+  }
+  .scenario-card:hover { border-color: var(--black); box-shadow: var(--shadow); }
+  .scenario-card.selected { border-color: var(--black); }
+  .scenario-card.selected::before { background: var(--yellow); }
+  .scenario-card.selected { box-shadow: var(--shadow-lg); }
+  .sc-badge {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    margin-bottom: 12px;
+    transition: all var(--transition);
+  }
+  .scenario-card.selected .sc-badge { background: var(--yellow); color: var(--black); }
+  .sc-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+    display: block;
+    line-height: 1;
+  }
+  .sc-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+    margin-bottom: 6px;
+    line-height: 1.3;
+  }
+  .sc-desc {
+    font-size: 13px;
+    color: var(--gray-600);
+    line-height: 1.55;
+  }
+  .sc-check {
+    position: absolute;
+    top: 14px; right: 14px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--yellow);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--black);
+    font-weight: 900;
+  }
+  .scenario-card.selected .sc-check { display: flex; }
+
+  /* ── DECISION QUESTIONS ── */
+  .question-block {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    border: 2px solid var(--gray-200);
+    transition: border-color var(--transition);
+  }
+  .question-block.answered { border-color: var(--gray-200); }
+  .q-number {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .q-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+    margin-bottom: 14px;
+    line-height: 1.4;
+  }
+  .q-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .q-option {
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--gray-800);
+    background: var(--white);
+    cursor: pointer;
+    transition: all var(--transition);
+  }
+  .q-option:hover { border-color: var(--black); background: var(--gray-50); }
+  .q-option.selected {
+    border-color: var(--black);
+    background: var(--yellow);
+    color: var(--black);
+    font-weight: 700;
+  }
+
+  /* ── CHANNEL OPTIONS ── */
+  .channel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  @media (max-width: 500px) { .channel-grid { grid-template-columns: 1fr; } }
+
+  .channel-card {
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    background: var(--white);
+    cursor: pointer;
+    transition: all var(--transition);
+    position: relative;
+  }
+  .channel-card:hover { border-color: var(--black); box-shadow: var(--shadow); }
+  .channel-card.selected { border-color: var(--black); background: var(--gray-50); }
+  .channel-card.selected::after {
+    content: '✓';
+    position: absolute;
+    top: 12px; right: 12px;
+    width: 20px; height: 20px;
+    background: var(--yellow);
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--black);
+  }
+  .ch-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 8px;
+  }
+  .ch-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--black);
+    margin-bottom: 8px;
+    line-height: 1.35;
+  }
+  .ch-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .ch-tag {
+    font-size: 11px;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .channel-card.selected .ch-tag { background: #FFF9C4; color: #7A6A00; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 26px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all var(--transition);
+    letter-spacing: .01em;
+  }
+  .btn-primary {
+    background: var(--yellow);
+    color: var(--black);
+  }
+  .btn-primary:hover { background: #f0d800; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,229,0,.4); }
+  .btn-primary:disabled { background: var(--gray-200); color: var(--gray-400); cursor: not-allowed; transform: none; box-shadow: none; }
+  .btn-ghost {
+    background: transparent;
+    color: var(--black);
+    border: 2px solid var(--gray-200);
+  }
+  .btn-ghost:hover { border-color: var(--black); }
+  .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  /* ── FEEDBACK ── */
+  .feedback-hero {
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .feedback-hero.correct { background: #F0FDF4; border: 2px solid #86efac; }
+  .feedback-hero.partial { background: #FFF7ED; border: 2px solid #fdba74; }
+  .feedback-hero.incorrect { background: #FFF1F2; border: 2px solid #fca5a5; }
+  .fb-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .fb-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .correct .fb-icon { background: #dcfce7; }
+  .partial .fb-icon { background: #ffedd5; }
+  .incorrect .fb-icon { background: #fee2e2; }
+  .fb-verdict {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--black);
+  }
+  .fb-body {
+    font-size: 14px;
+    color: var(--gray-800);
+    line-height: 1.7;
+  }
+  .fb-body strong { color: var(--black); }
+
+  .answer-reveal {
+    background: var(--white);
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .ar-title {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 14px;
+  }
+  .ar-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .ar-row:last-child { border-bottom: none; }
+  .ar-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--yellow);
+    border: 1.5px solid var(--black);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .ar-text { font-size: 13px; color: var(--gray-800); line-height: 1.55; }
+  .ar-text strong { color: var(--black); font-weight: 700; }
+
+  /* ── REFLECTION ── */
+  .reflection-box {
+    background: var(--white);
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+  .ref-prompt {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--black);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+  .ref-hint {
+    font-size: 13px;
+    color: var(--gray-600);
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+  textarea {
+    width: 100%;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--black);
+    background: var(--gray-50);
+    resize: vertical;
+    min-height: 100px;
+    transition: border-color var(--transition);
+    line-height: 1.6;
+  }
+  textarea:focus { outline: none; border-color: var(--black); background: var(--white); }
+
+  .ref-submitted {
+    display: none;
+    background: var(--gray-50);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-top: 12px;
+    border-left: 4px solid var(--yellow);
+  }
+  .ref-submitted.show { display: block; }
+  .ref-submitted p { font-size: 13px; color: var(--gray-800); line-height: 1.6; }
+  .ref-submitted strong { color: var(--black); font-weight: 700; }
+
+  .restart-block {
+    text-align: center;
+    padding: 24px;
+    background: var(--black);
+    border-radius: var(--radius);
+    color: var(--white);
+  }
+  .restart-block p {
+    font-size: 13px;
+    color: #888;
+    margin-top: 10px;
+    line-height: 1.5;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: var(--gray-200);
+    margin: 28px 0;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap {
+    height: 3px;
+    background: var(--gray-200);
+    border-radius: 3px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--yellow);
+    border-radius: 3px;
+    transition: width .4s ease;
+  }
+
+  /* ── INFO CALLOUT ── */
+  .info-callout {
+    background: #FFFDE7;
+    border: 1.5px solid #FFF176;
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: #5D4037;
+    line-height: 1.6;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .info-callout .ic-icon { flex-shrink: 0; font-size: 16px; margin-top: 1px; }
+
+  /* ── SUMMARY BAR ── */
+  .summary-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .summary-chip {
+    background: var(--white);
+    border: 1.5px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: var(--gray-800);
+    line-height: 1.4;
+  }
+  .summary-chip strong { display: block; font-size: 11px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+
+  @media (max-width: 600px) {
+    .hero { padding: 28px 16px 24px; }
+    .canvas { margin-top: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <span class="topbar-uni">Nexford University</span>
+    <span class="topbar-course">MKT3252 · Marketing Channels, Tactics &amp; Management</span>
+  </div>
+  <span class="topbar-tag">Section 2</span>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <span class="hero-label">Interactive Activity</span>
+  <h1>Buyer Journey <span>Channel Simulator</span></h1>
+  <p>Step into two real buying situations. Understand why the buyer type shapes every channel decision — and practise choosing the right mix.</p>
+
+  <!-- STEPPER -->
+  <div class="stepper" id="stepper">
+    <div class="step-item active" data-step="1">
+      <div class="step-dot">1</div>
+      <span class="step-label">Scenario</span>
+    </div>
+    <div class="step-item" data-step="2">
+      <div class="step-dot">2</div>
+      <span class="step-label">Journey</span>
+    </div>
+    <div class="step-item" data-step="3">
+      <div class="step-dot">3</div>
+      <span class="step-label">Channels</span>
+    </div>
+    <div class="step-item" data-step="4">
+      <div class="step-dot">4</div>
+      <span class="step-label">Results</span>
+    </div>
+  </div>
+</div>
+
+<!-- CANVAS -->
+<div class="canvas">
+
+  <!-- ── STEP 1: CHOOSE SCENARIO ── -->
+  <div class="panel active" id="panel-1">
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:10%"></div></div>
+    <div class="section-label">Step 1 of 4</div>
+    <div class="section-title">Choose your buying scenario</div>
+    <div class="section-desc">Each scenario represents a different type of buyer. Select one to explore how the journey and channels differ.</div>
+
+    <div class="scenario-grid">
+      <div class="scenario-card" data-scenario="A" onclick="selectScenario('A', this)">
+        <span class="sc-badge">Scenario A</span>
+        <span class="sc-icon">👟</span>
+        <div class="sc-title">Consumer buying running shoes online</div>
+        <div class="sc-desc">A person browsing for running shoes, comparing options, checking reviews, and making a purchase decision.</div>
+        <div class="sc-check">✓</div>
+      </div>
+      <div class="scenario-card" data-scenario="B" onclick="selectScenario('B', this)">
+        <span class="sc-badge">Scenario B</span>
+        <span class="sc-icon">🔐</span>
+        <div class="sc-title">Company evaluating cybersecurity software</div>
+        <div class="sc-desc">A business assessing a cybersecurity platform involving multiple internal teams and a formal selection process.</div>
+        <div class="sc-check">✓</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-s1" disabled onclick="goTo(2)">Continue → Journey Questions</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: DECISION QUESTIONS ── -->
+  <div class="panel" id="panel-2">
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:40%"></div></div>
+    <div class="section-label">Step 2 of 4</div>
+    <div class="section-title" id="q-panel-title">Understand the buyer journey</div>
+    <div class="section-desc">For your chosen scenario, select the answer that best matches the buyer's situation. There are no wrong choices — your selections will be used to explain the channel logic.</div>
+
+    <div id="questions-container"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goTo(1)">← Back</button>
+      <button class="btn btn-primary" id="btn-s2" disabled onclick="goTo(3)">Continue → Select Channels</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: CHANNEL SELECTION ── -->
+  <div class="panel" id="panel-3">
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:70%"></div></div>
+    <div class="section-label">Step 3 of 4</div>
+    <div class="section-title">Select the best channel set</div>
+    <div class="section-desc">Based on your scenario and what you know about the buyer journey, which group of channels fits best?</div>
+
+    <div class="info-callout">
+      <span class="ic-icon">💡</span>
+      <span>Think about what stage the buyer is at, how many people are involved in the decision, and what kind of information builds trust for this buyer.</span>
+    </div>
+
+    <div class="channel-grid">
+      <div class="channel-card" onclick="selectChannel('1', this)">
+        <div class="ch-label">Option 1</div>
+        <div class="ch-title">Discovery &amp; Conversion Mix</div>
+        <div class="ch-tags">
+          <span class="ch-tag">Social media</span>
+          <span class="ch-tag">Reviews</span>
+          <span class="ch-tag">Search</span>
+          <span class="ch-tag">E-commerce</span>
+        </div>
+      </div>
+      <div class="channel-card" onclick="selectChannel('2', this)">
+        <div class="ch-label">Option 2</div>
+        <div class="ch-title">Education &amp; Trust Mix</div>
+        <div class="ch-tags">
+          <span class="ch-tag">Webinars</span>
+          <span class="ch-tag">Product demos</span>
+          <span class="ch-tag">Whitepapers</span>
+          <span class="ch-tag">Sales consultations</span>
+        </div>
+      </div>
+      <div class="channel-card" onclick="selectChannel('3', this)">
+        <div class="ch-label">Option 3</div>
+        <div class="ch-title">Impulse &amp; Urgency Mix</div>
+        <div class="ch-tags">
+          <span class="ch-tag">Flash-sale ads</span>
+          <span class="ch-tag">Short videos</span>
+          <span class="ch-tag">Influencer posts</span>
+          <span class="ch-tag">Discount codes</span>
+        </div>
+      </div>
+      <div class="channel-card" onclick="selectChannel('4', this)">
+        <div class="ch-label">Option 4</div>
+        <div class="ch-title">Broadcast &amp; Awareness Mix</div>
+        <div class="ch-tags">
+          <span class="ch-tag">Press releases</span>
+          <span class="ch-tag">Billboards</span>
+          <span class="ch-tag">Podcasts</span>
+          <span class="ch-tag">General email</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goTo(2)">← Back</button>
+      <button class="btn btn-primary" id="btn-s3" disabled onclick="showResults()">Submit &amp; See Results →</button>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: RESULTS ── -->
+  <div class="panel" id="panel-4">
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:100%"></div></div>
+    <div class="section-label">Step 4 of 4</div>
+    <div class="section-title">Your results</div>
+
+    <!-- Summary of choices -->
+    <div class="summary-bar" id="summary-bar"></div>
+
+    <!-- Feedback block -->
+    <div class="feedback-hero" id="feedback-block">
+      <div class="fb-status">
+        <div class="fb-icon" id="fb-icon"></div>
+        <div class="fb-verdict" id="fb-verdict"></div>
+      </div>
+      <div class="fb-body" id="fb-body"></div>
+    </div>
+
+    <!-- Why it fits / why it doesn't -->
+    <div class="answer-reveal" id="answer-reveal">
+      <div class="ar-title" id="ar-title"></div>
+      <div id="ar-rows"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Reflection -->
+    <div class="reflection-box">
+      <div class="ref-prompt">Reflect on your thinking</div>
+      <div class="ref-hint">What is one channel you would add or remove from your chosen set — and why? Think about the buyer in your scenario and what would help them make a decision.</div>
+      <textarea id="reflection-input" placeholder="Type your reflection here…"></textarea>
+      <div style="margin-top: 12px;">
+        <button class="btn btn-primary" onclick="submitReflection()">Save Reflection</button>
+      </div>
+      <div class="ref-submitted" id="ref-submitted">
+        <p><strong>Reflection saved.</strong> Reviewing your own channel choices is a skill every marketing professional uses. The strongest strategies always start with understanding the buyer first — then choosing channels that follow their behaviour.</p>
+      </div>
+    </div>
+
+    <div class="restart-block">
+      <button class="btn btn-primary" onclick="restart()">Try the other scenario →</button>
+      <p>Switch to the other buying situation and see how the channel logic changes.</p>
+    </div>
+  </div>
+
+</div><!-- /canvas -->
+
+<script>
+  // ── STATE ──
+  let state = {
+    scenario: null,
+    answers: {},
+    channel: null,
+    currentStep: 1
+  };
+
+  // ── QUESTION DATA ──
+  const questions = {
+    A: [
+      {
+        id: 'q1',
+        text: 'Who makes or influences the decision?',
+        options: [
+          'One individual consumer',
+          'A small household group (e.g. family)',
+          'Multiple business stakeholders',
+          'A formal procurement committee'
+        ],
+        correct: [0, 1]
+      },
+      {
+        id: 'q2',
+        text: 'How fast is the decision likely to be?',
+        options: [
+          'Minutes to a few days',
+          'Several weeks',
+          'Months of evaluation',
+          'A full budget cycle'
+        ],
+        correct: [0]
+      },
+      {
+        id: 'q3',
+        text: 'What level of risk is involved?',
+        options: [
+          'Low — easy to return or switch brands',
+          'Medium — some personal investment',
+          'High — significant financial exposure',
+          'Very high — organisation-wide impact'
+        ],
+        correct: [0, 1]
+      },
+      {
+        id: 'q4',
+        text: 'What type of information builds trust?',
+        options: [
+          'Reviews, ratings, social proof, brand reputation',
+          'ROI projections and business case documents',
+          'Technical whitepapers and security certifications',
+          'References from similar businesses'
+        ],
+        correct: [0]
+      }
+    ],
+    B: [
+      {
+        id: 'q1',
+        text: 'Who makes or influences the decision?',
+        options: [
+          'One individual consumer',
+          'A small household group (e.g. family)',
+          'Multiple business stakeholders (IT, finance, executives)',
+          'A formal procurement committee'
+        ],
+        correct: [2, 3]
+      },
+      {
+        id: 'q2',
+        text: 'How fast is the decision likely to be?',
+        options: [
+          'Minutes to a few days',
+          'Several weeks',
+          'Months of evaluation',
+          'A full budget cycle'
+        ],
+        correct: [2, 3]
+      },
+      {
+        id: 'q3',
+        text: 'What level of risk is involved?',
+        options: [
+          'Low — easy to return or switch brands',
+          'Medium — some personal investment',
+          'High — significant financial exposure',
+          'Very high — organisation-wide impact'
+        ],
+        correct: [2, 3]
+      },
+      {
+        id: 'q4',
+        text: 'What type of information builds trust?',
+        options: [
+          'Reviews, ratings, social proof, brand reputation',
+          'ROI projections and business case documents',
+          'Technical whitepapers and security certifications',
+          'References from similar businesses'
+        ],
+        correct: [1, 2, 3]
+      }
+    ]
+  };
+
+  // ── FEEDBACK DATA ──
+  const feedback = {
+    A: {
+      '1': {
+        type: 'correct',
+        verdict: 'Strong channel fit for a B2C buyer',
+        body: 'For a consumer buying running shoes, <strong>Option 1 is the strongest match</strong>. B2C buyers typically make faster, lower-risk decisions driven by personal preference, social proof, and convenience. Social media creates visibility and inspiration. Reviews and ratings reduce purchase risk. Search captures active intent. E-commerce removes friction from the buying moment. These channels follow the buyer\'s natural behaviour — which is exactly what strong channel strategy does.',
+        arTitle: 'Why this channel set fits Scenario A',
+        arRows: [
+          '<strong>Social media</strong> builds brand awareness and triggers discovery in a visually engaging way.',
+          '<strong>Reviews and ratings</strong> provide the social proof that B2C buyers rely on to reduce perceived risk.',
+          '<strong>Search</strong> captures the consumer when they\'re actively comparing options and close to a decision.',
+          '<strong>E-commerce</strong> creates a frictionless path to purchase — matching the speed of a B2C decision.'
+        ]
+      },
+      '2': {
+        type: 'partial',
+        verdict: 'This set is better suited to a different buyer',
+        body: '<strong>Option 2 — webinars, product demos, whitepapers, and sales consultations</strong> — is designed for B2B buyers facing high-stakes, multi-stakeholder decisions. For a consumer buying shoes, these channels add unnecessary complexity and friction. A solo consumer doesn\'t need a webinar or a sales consultation to choose running shoes. The better fit is Option 1, which matches the speed, emotional nature, and convenience expectations of a B2C purchase.',
+        arTitle: 'Why Option 2 does not fit Scenario A',
+        arRows: [
+          'Webinars and whitepapers are built for complex, high-risk decisions — not a consumer product purchase.',
+          'Sales consultations are resource-heavy and mismatched to the speed of a B2C decision.',
+          'B2C buyers rely on social proof and ease of purchase — none of which these channels provide.',
+          'The stronger choice is Option 1: channels that follow the consumer\'s natural discovery and buying behaviour.'
+        ]
+      },
+      '3': {
+        type: 'partial',
+        verdict: 'Partially aligned, but too narrow',
+        body: '<strong>Option 3 — flash-sale ads, short videos, influencer posts, and discount codes</strong> — targets B2C buyers and can drive impulse purchases. However, it focuses heavily on urgency and price rather than building genuine product consideration. It may generate a transaction, but it doesn\'t build the brand trust or informed comparison that B2C buyers also rely on. Option 1 is a more complete and durable B2C channel strategy.',
+        arTitle: 'Why Option 3 is only partially aligned',
+        arRows: [
+          'Flash-sale and discount tactics can drive short-term action but do not support informed B2C decisions.',
+          'Influencer posts are a shared media tool that can work — but they work best alongside owned and earned channels.',
+          'This set is missing search and reviews — the channels B2C buyers use when actively comparing options.',
+          'Relying only on urgency tactics risks attracting price-sensitive buyers rather than loyal ones.'
+        ]
+      },
+      '4': {
+        type: 'incorrect',
+        verdict: 'This set is a weak fit for either buyer type',
+        body: '<strong>Option 4 — press releases, billboards, podcasts, and general email blasts</strong> — is a broad broadcast mix that lacks targeting and interactivity. It builds general awareness but does nothing to support the moment of comparison or purchase decision. B2C buyers in particular expect personalised, convenient, interactive channels — not one-way broadcast messages. This set does not align well with either scenario in this activity.',
+        arTitle: 'Why Option 4 does not fit Scenario A',
+        arRows: [
+          'Billboards and press releases build general awareness but cannot drive a specific consumer to purchase.',
+          'General email blasts are untargeted and miss the personalisation B2C buyers expect.',
+          'This set has no mechanism for capturing active purchase intent (e.g. search) or social proof (e.g. reviews).',
+          'Strong channel strategy follows buyer behaviour — and these channels are disconnected from how consumers shop online.'
+        ]
+      }
+    },
+    B: {
+      '1': {
+        type: 'partial',
+        verdict: 'This set fits a different buyer type',
+        body: '<strong>Option 1 — social media, reviews, search, and e-commerce</strong> — is well matched to B2C buyers making fast, individual decisions. For a company evaluating cybersecurity software, however, this set falls short. B2B decisions involve multiple stakeholders, carry significant financial risk, and require detailed proof of technical fit and ROI. A social media post or star rating is not enough to satisfy a procurement committee. Option 2 is the stronger match for Scenario B.',
+        arTitle: 'Why Option 1 does not fit Scenario B',
+        arRows: [
+          'B2B buyers need detailed technical evidence — reviews and social media rarely provide the depth required.',
+          'A multi-stakeholder decision requires channels that reach and educate different audience types (IT, finance, executives).',
+          'E-commerce checkout does not fit a complex software procurement with negotiated contracts.',
+          'The stronger choice is Option 2: channels built for education, trust, and stakeholder alignment.'
+        ]
+      },
+      '2': {
+        type: 'correct',
+        verdict: 'Strong channel fit for a B2B buyer',
+        body: 'For a company evaluating cybersecurity software, <strong>Option 2 is the strongest match</strong>. B2B decisions involve multiple stakeholders — IT teams, finance, procurement, and senior executives — each needing different types of evidence. Webinars build credibility and allow questions. Product demonstrations prove technical fit. Whitepapers provide the depth needed for internal approval. Sales consultations support the complex, multi-month evaluation process. These channels follow the B2B buyer\'s logic: education, proof, and alignment.',
+        arTitle: 'Why this channel set fits Scenario B',
+        arRows: [
+          '<strong>Webinars</strong> educate multiple stakeholders simultaneously and position the provider as an expert.',
+          '<strong>Product demonstrations</strong> prove technical capability and reduce risk for buyers making high-stakes decisions.',
+          '<strong>Whitepapers</strong> provide the detailed, documented evidence that procurement and finance teams require.',
+          '<strong>Sales consultations</strong> support the long evaluation cycle and align the solution to specific business needs.'
+        ]
+      },
+      '3': {
+        type: 'incorrect',
+        verdict: 'This set is misaligned with B2B buying',
+        body: '<strong>Option 3 — flash-sale ads, short videos, influencer posts, and discount codes</strong> — is designed for B2C impulse or emotion-driven purchases. A procurement team evaluating enterprise cybersecurity software is not going to be swayed by a discount code or an influencer video. B2B buyers need documented proof, stakeholder alignment, and risk reduction — none of which this set provides. Urgency tactics can actually undermine trust in a B2B context by appearing unprofessional or pressuring.',
+        arTitle: 'Why Option 3 does not fit Scenario B',
+        arRows: [
+          'Influencer posts and short videos do not build the technical credibility needed for enterprise software decisions.',
+          'Flash-sale urgency tactics conflict with the careful, risk-managed pace of B2B procurement.',
+          'Discount codes are irrelevant in a context driven by ROI, implementation, and long-term contract value.',
+          'B2B buyers require education and proof — not emotional triggers and visual entertainment.'
+        ]
+      },
+      '4': {
+        type: 'incorrect',
+        verdict: 'This set is a weak fit for either buyer type',
+        body: '<strong>Option 4 — press releases, billboards, podcasts, and general email blasts</strong> — is a broad broadcast mix that lacks the targeting and depth B2B buyers need. While a podcast or press release might build brand awareness, they cannot support the detailed evaluation process a procurement committee requires. B2B buyers need interactive, evidence-rich channels — not one-way broadcast messages. This set does not align with either scenario in this activity.',
+        arTitle: 'Why Option 4 does not fit Scenario B',
+        arRows: [
+          'Press releases and billboards build general awareness but provide no substance for a technical evaluation.',
+          'General email blasts lack the personalisation and stakeholder targeting that B2B buying requires.',
+          'This set offers no mechanism for demonstrating product capability or addressing specific business concerns.',
+          'Strong B2B channel strategy requires channels that educate, prove value, and align stakeholders — this set does neither.'
+        ]
+      }
+    }
+  };
+
+  // ── FUNCTIONS ──
+
+  function updateStepper(step) {
+    document.querySelectorAll('.step-item').forEach(el => {
+      const s = parseInt(el.dataset.step);
+      el.classList.remove('active', 'done');
+      if (s === step) el.classList.add('active');
+      else if (s < step) el.classList.add('done');
+    });
+  }
+
+  function goTo(step) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + step).classList.add('active');
+    state.currentStep = step;
+    updateStepper(step);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (step === 2) buildQuestions();
+  }
+
+  function selectScenario(sc, el) {
+    document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.scenario = sc;
+    state.answers = {};
+    state.channel = null;
+    document.getElementById('btn-s1').disabled = false;
+  }
+
+  function buildQuestions() {
+    const qs = questions[state.scenario];
+    const container = document.getElementById('questions-container');
+    const scName = state.scenario === 'A' ? 'Scenario A: Running shoes' : 'Scenario B: Cybersecurity software';
+    document.getElementById('q-panel-title').textContent = 'Understand the buyer journey — ' + scName;
+    container.innerHTML = '';
+    qs.forEach((q, qi) => {
+      const block = document.createElement('div');
+      block.className = 'question-block';
+      block.innerHTML = `
+        <div class="q-number">Question ${qi + 1} of ${qs.length}</div>
+        <div class="q-text">${q.text}</div>
+        <div class="q-options" id="qopts-${q.id}">
+          ${q.options.map((opt, oi) => `
+            <button class="q-option" onclick="selectAnswer('${q.id}', ${oi}, this)">${opt}</button>
+          `).join('')}
+        </div>
+      `;
+      container.appendChild(block);
+    });
+    checkQComplete();
+  }
+
+  function selectAnswer(qid, optIdx, el) {
+    const opts = document.querySelectorAll('#qopts-' + qid + ' .q-option');
+    opts.forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    state.answers[qid] = optIdx;
+    el.closest('.question-block').classList.add('answered');
+    checkQComplete();
+  }
+
+  function checkQComplete() {
+    const qs = questions[state.scenario];
+    const allAnswered = qs.every(q => state.answers[q.id] !== undefined);
+    document.getElementById('btn-s2').disabled = !allAnswered;
+  }
+
+  function selectChannel(opt, el) {
+    document.querySelectorAll('.channel-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    state.channel = opt;
+    document.getElementById('btn-s3').disabled = false;
+  }
+
+  function showResults() {
+    goTo(4);
+    const fb = feedback[state.scenario][state.channel];
+
+    // Summary bar
+    const scLabel = state.scenario === 'A' ? '👟 Running shoes (B2C)' : '🔐 Cybersecurity software (B2B)';
+    const chLabels = { '1': 'Option 1 — Discovery & Conversion', '2': 'Option 2 — Education & Trust', '3': 'Option 3 — Impulse & Urgency', '4': 'Option 4 — Broadcast & Awareness' };
+    document.getElementById('summary-bar').innerHTML = `
+      <div class="summary-chip"><strong>Scenario</strong>${scLabel}</div>
+      <div class="summary-chip"><strong>Channel choice</strong>${chLabels[state.channel]}</div>
+    `;
+
+    // Feedback block
+    const block = document.getElementById('feedback-block');
+    block.className = 'feedback-hero ' + fb.type;
+    const icons = { correct: '✓', partial: '~', incorrect: '✕' };
+    document.getElementById('fb-icon').textContent = icons[fb.type];
+    document.getElementById('fb-verdict').textContent = fb.verdict;
+    document.getElementById('fb-body').innerHTML = fb.body;
+
+    // Answer reveal
+    document.getElementById('ar-title').textContent = fb.arTitle;
+    document.getElementById('ar-rows').innerHTML = fb.arRows.map(r => `
+      <div class="ar-row"><div class="ar-dot"></div><div class="ar-text">${r}</div></div>
+    `).join('');
+
+    // Reset reflection
+    document.getElementById('reflection-input').value = '';
+    document.getElementById('ref-submitted').classList.remove('show');
+  }
+
+  function submitReflection() {
+    const val = document.getElementById('reflection-input').value.trim();
+    if (!val) { document.getElementById('reflection-input').focus(); return; }
+    document.getElementById('ref-submitted').classList.add('show');
+    document.getElementById('reflection-input').disabled = true;
+    document.querySelector('.ref-submitted').previousElementSibling.disabled = true;
+  }
+
+  function restart() {
+    state = { scenario: null, answers: {}, channel: null, currentStep: 1 };
+    document.querySelectorAll('.scenario-card').forEach(c => c.classList.remove('selected'));
+    document.querySelectorAll('.channel-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('btn-s1').disabled = true;
+    document.getElementById('btn-s3').disabled = true;
+    document.getElementById('reflection-input').disabled = false;
+    goTo(1);
+  }
+</script>
+</body>
+</html>
